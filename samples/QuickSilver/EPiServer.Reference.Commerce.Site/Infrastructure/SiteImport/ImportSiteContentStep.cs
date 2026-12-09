@@ -74,7 +74,7 @@ namespace EPiServer.Reference.Commerce.Site.Infrastructure.SiteImport
             try
             {
                 _progressMessenger.AddProgressMessageText("Importing product assets...", false, 0);
-                ImportAssets(Path.Combine(_webHostEnvironment.Service.ContentRootPath, @"App_Data/ProductAssets.episerverdata"));
+                ImportAssets();
 
                 _progressMessenger.AddProgressMessageText("Enabling currencies...", false, 0);
                 EnableCurrencies();
@@ -314,8 +314,19 @@ namespace EPiServer.Reference.Commerce.Site.Infrastructure.SiteImport
             marketService.UpdateMarket(defaultMarket);
         }
 
-        private void ImportAssets(string path)
+        private const string ProductAssetsFileName = "ProductAssets.episerverdata";
+
+        private void ImportAssets()
         {
+            // The import file is a fixed, bundled file under App_Data. The path is built here from constants
+            // only (never from a caller-supplied value) and is verified to stay inside App_Data.
+            var appDataPath = Path.GetFullPath(Path.Combine(_webHostEnvironment.Service.ContentRootPath, "App_Data"));
+            var path = Path.GetFullPath(Path.Combine(appDataPath, ProductAssetsFileName));
+            if (!path.StartsWith(appDataPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Product assets file must be located in App_Data.");
+            }
+
             // Clear the cache to ensure setup is running in a controlled environment, if perhaps we're developing and have just cleared the database.
 #pragma warning disable CS0618 // Type or member is obsolete
             _objectInstanceCache.Service.Clear();
